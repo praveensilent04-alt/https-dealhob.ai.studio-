@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DealHob — India's Best Daily Deals & Coupons</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              DEFAULT: '#FF5722',
+              dark: '#E64A19',
+              light: '#FFF3EF',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Hide scrollbar for horizontal filter bars */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* Clamp product titles cleanly to 2 lines */
+    .line-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    /* Subtle card entry animation */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- ========================================================= -->
+  <!-- STICKY HEADER & SEARCH                                    -->
+  <!-- ========================================================= -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        
+        <!-- Brand Logo & Tagline -->
+        <div class="flex items-center justify-between gap-3">
+          <a href="#" onclick="resetAllFilters(); return false;" class="flex items-center gap-2.5 group">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand to-orange-500 flex items-center justify-center text-white shadow-md shadow-orange-500/20 group-hover:scale-105 transition-transform">
+              <i class="fa-solid fa-fire text-lg"></i>
+            </div>
+            <div>
+              <h1 class="text-xl font-extrabold tracking-tight text-slate-900 leading-none">
+                Deal<span class="text-brand">Hob</span>
+              </h1>
+              <p class="text-[11px] font-medium text-slate-500 mt-0.5">India's Best Daily Deals & Coupons</p>
+            </div>
+          </a>
+
+          <!-- Mobile Active Deals Pill -->
+          <span id="mobileDealBadge" class="sm:hidden text-[11px] font-bold bg-brand-light text-brand px-2.5 py-1 rounded-full">
+            0 Deals
+          </span>
+        </div>
+
+        <!-- Real-Time Search Bar -->
+        <div class="flex-1 max-w-2xl w-full relative">
+          <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+          <input
+            type="text"
+            id="searchInput"
+            placeholder="Search products, stores, or coupon codes (e.g. Sony, Myntra, HDFC)..."
+            oninput="handleSearch(this.value)"
+            class="w-full pl-10 pr-10 py-2.5 bg-slate-100 hover:bg-slate-200/70 focus:bg-white border border-transparent focus:border-brand rounded-xl text-sm outline-none transition"
+          />
+          <button
+            type="button"
+            id="clearSearchBtn"
+            onclick="clearSearch()"
+            class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
+            aria-label="Clear search"
+          >
+            <i class="fa-solid fa-circle-xmark"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Horizontal Scrollable Category Filter Pills -->
+    <div class="border-t border-slate-100 bg-white">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar" id="categoryFilters">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================= -->
+  <!-- MAIN DEALS SECTION                                        -->
+  <!-- ========================================================= -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6">
+    
+    <!-- Store Chips, Sort Dropdown & Deal Count Bar -->
+    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3.5 mb-6">
+      
+      <!-- Store Filter Chips -->
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="storeFilters">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Right Controls: Deal Count + Clear Filters + Sort -->
+      <div class="flex flex-wrap items-center justify-between lg:justify-end gap-3 shrink-0">
+        <div class="flex items-center gap-2.5">
+          <span id="dealCountText" class="text-sm font-semibold text-slate-700">Showing 0 deals</span>
+          <button
+            type="button"
+            id="clearFiltersBtn"
+            onclick="resetAllFilters()"
+            class="hidden text-xs font-semibold text-brand hover:text-brand-dark underline underline-offset-2 transition"
+          >
+            Clear filters
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <label for="sortSelect" class="text-xs font-medium text-slate-500 hidden sm:inline">Sort:</label>
+          <select
+            id="sortSelect"
+            onchange="handleSortChange(this.value)"
+            class="bg-white border border-slate-200 hover:border-slate-300 focus:border-brand rounded-xl px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-700 outline-none shadow-sm transition cursor-pointer"
+          >
+            <option value="featured">Featured</option>
+            <option value="discount">Highest Discount</option>
+            <option value="price_asc">Price: Low to High</option>
+            <option value="price_desc">Price: High to Low</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Product Deals Grid -->
+    <div id="dealsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+      <!-- Deal cards rendered dynamically by JS -->
+    </div>
+
+    <!-- Empty State -->
+    <div id="emptyState" class="hidden flex-col items-center justify-center py-20 text-center bg-white rounded-2xl border border-dashed border-slate-300 px-6 animate-fade-in">
+      <div class="w-16 h-16 rounded-full bg-brand-light text-brand flex items-center justify-center text-2xl mb-4">
+        <i class="fa-solid fa-bag-shopping"></i>
+      </div>
+      <h3 class="text-lg font-bold text-slate-800">No matching deals found</h3>
+      <p class="text-sm text-slate-500 mt-1 max-w-sm">Try searching for another product, store, or coupon code — or clear your filters to browse all live offers.</p>
+      <button
+        type="button"
+        onclick="resetAllFilters()"
+        class="mt-5 px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-dark text-white text-sm font-semibold shadow-sm transition active:scale-95"
+      >
+        Clear filters
+      </button>
+    </div>
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- CLEAN CUSTOMER FOOTER (NO ADMIN LINKS)                    -->
+  <!-- ========================================================= -->
+  <footer class="bg-white border-t border-slate-200 py-6 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left text-xs text-slate-500">
+      <p class="font-medium text-slate-700">© 2026 DealHob</p>
+      <p>Prices & availability are subject to change. We may earn a commission on qualifying purchases.</p>
+    </div>
+  </footer>
+
+  <!-- ========================================================= -->
+  <!-- TOAST NOTIFICATION                                        -->
+  <!-- ========================================================= -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-4 transition-all duration-300">
+    <div class="bg-slate-900 text-white text-sm font-medium px-4 py-3 rounded-xl shadow-xl flex items-center gap-2.5">
+      <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400"></i>
+      <span id="toastMessage">Code copied!</span>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- APPLICATION JAVASCRIPT                                    -->
+  <!-- ========================================================= -->
+  <script>
+    // Shared localStorage key with standalone admin.html
+    const STORAGE_KEY = 'dealhob_deals_data_v1';
+
+    const CATEGORIES = ['All Deals', 'Electronics', 'Fashion', 'Beauty', 'Home', 'Food & Dining'];
+    const STORES = ['All Stores', 'Amazon', 'Flipkart', 'Myntra', 'Ajio', 'Swiggy', 'Zomato', 'Other'];
+
+    // Color-coded badges per store
+    const STORE_STYLES = {
+      Amazon: 'bg-amber-100 text-amber-800 border-amber-200',
+      Flipkart: 'bg-blue-100 text-blue-800 border-blue-200',
+      Myntra: 'bg-pink-100 text-pink-800 border-pink-200',
+      Ajio: 'bg-slate-100 text-slate-800 border-slate-300',
+      Swiggy: 'bg-orange-100 text-orange-800 border-orange-200',
+      Zomato: 'bg-red-100 text-red-800 border-red-200',
+      Other: 'bg-purple-100 text-purple-800 border-purple-200'
+    };
+
+    // Seed data if localStorage is empty
+    const DEFAULT_DEALS = [
+      {
+        id: 'deal-1',
+        title: 'Sony WH-CH520 Wireless Bluetooth Headphones with Mic (50 Hr Battery)',
+        imageUrl: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=800&q=80',
+        link: 'https://www.amazon.in',
+        store: 'Amazon',
+        category: 'Electronics',
+        originalPrice: 5990,
+        dealPrice: 3990,
+        couponCode: 'HDFC10',
+        createdAt: Date.now() - 1000 * 60 * 60 * 2
+      },
+      {
+        id: 'deal-2',
+        title: 'Nike Revolution 6 Next Nature Running Shoes for Men (Breathable Mesh)',
+        imageUrl: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=800&q=80',
+        link: 'https://www.myntra.com',
+        store: 'Myntra',
+        category: 'Fashion',
+        originalPrice: 3695,
+        dealPrice: 1995,
+        couponCode: 'MYNTRA200',
+        createdAt: Date.now() - 1000 * 60 * 60 * 5
+      },
+      {
+        id: 'deal-3',
+        title: 'Minimalist 10% Niacinamide Face Serum with Zinc (30ml) — Combo Offer',
+        imageUrl: 'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&w=800&q=80',
+        link: 'https://www.flipkart.com',
+        store: 'Flipkart',
+        category: 'Beauty',
+        originalPrice: 599,
+        dealPrice: 449,
+        couponCode: 'GLOW15',
+        createdAt: Date.now() - 1000 * 60 * 60 * 8
+      },
+      {
+        id: 'deal-4',
+        title: 'Flat ₹150 Off on Swiggy Food Orders Above ₹399 (Top Restaurants)',
+        imageUrl: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=800&q=80',
+        link: 'https://www.swiggy.com',
+        store: 'Swiggy',
+        category: 'Food & Dining',
+        originalPrice: 450,
+        dealPrice: 300,
+        couponCode: 'SWIGGYIT',
+        createdAt: Date.now() - 1000 * 60 * 60 * 12
+      },
+      {
+        id: 'deal-5',
+        title: 'Prestige Electric Kettle PKOSS 1.5L (1500W, Stainless Steel Body)',
+        imageUrl: 'https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=800&q=80',
+        link: 'https://www.amazon.in',
+        store: 'Amazon',
+        category: 'Home',
+        originalPrice: 1245,
+        dealPrice: 649,
+        couponCode: 'HOME50',
+        createdAt: Date.now() - 1000 * 60 * 60 * 24
+      },
+      {
+        id: 'deal-6',
+        title: 'Zomato Gold Special: Up to 40% Off Dining Out + Free Delivery',
+        imageUrl: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=800&q=80',
+        link: 'https://www.zomato.com',
+        store: 'Zomato',
+        category: 'Food & Dining',
+        originalPrice: 700,
+        dealPrice: 420,
+        couponCode: 'TRYNEW',
+        createdAt: Date.now() - 1000 * 60 * 60 * 30
+      }
+    ];
+
+    // App State
+    let deals = [];
+    let activeCategory = 'All Deals';
+    let activeStore = 'All Stores';
+    let searchQuery = '';
+    let sortBy = 'featured';
+
+    // Helpers
+    function formatINR(num) {
+      return '₹' + Number(num || 0).toLocaleString('en-IN');
+    }
+
+    function getDiscountPercent(orig, deal) {
+      if (!orig || orig <= 0 || deal >= orig) return 0;
+      return Math.round(((orig - deal) / orig) * 100);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function escapeJs(str) {
+      return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+
+    // Load deals from localStorage (supports both imageUrl/couponCode and legacy image/coupon keys gracefully)
+    function loadDeals() {
+      try {
+        const stored = localStorage.getItem(STORAGE_KEY);
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          if (Array.isArray(parsed)) {
+            deals = parsed;
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn('Error reading deals from localStorage:', e);
+      }
+      deals = [...DEFAULT_DEALS];
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(deals));
+      } catch (e) {
+        console.warn('Error seeding localStorage:', e);
+      }
+    }
+
+    // Render Category Pills
+    function renderCategoryFilters() {
+      const container = document.getElementById('categoryFilters');
+      container.innerHTML = CATEGORIES.map(cat => {
+        const isActive = activeCategory === cat;
+        return `
+          <button
+            type="button"
+            onclick="selectCategory('${cat}')"
+            class="px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition-all ${
+              isActive
+                ? 'bg-slate-900 text-white shadow-sm'
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            }"
+          >
+            ${cat}
+          </button>
+        `;
+      }).join('');
+    }
+
+    // Render Store Chips
+    function renderStoreFilters() {
+      const container = document.getElementById('storeFilters');
+      container.innerHTML = STORES.map(store => {
+        const isActive = activeStore === store;
+        return `
+          <button
+            type="button"
+            onclick="selectStore('${store}')"
+            class="px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap border transition-all ${
+              isActive
+                ? 'bg-brand text-white border-brand shadow-sm shadow-orange-500/20'
+                : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300 hover:bg-slate-50'
+            }"
+          >
+            ${store}
+          </button>
+        `;
+      }).join('');
+    }
+
+    // Filter, Sort & Render Deals Grid
+    function renderDeals() {
+      const grid = document.getElementById('dealsGrid');
+      const emptyState = document.getElementById('emptyState');
+      const countText = document.getElementById('dealCountText');
+      const mobileBadge = document.getElementById('mobileDealBadge');
+      const clearFiltersBtn = document.getElementById('clearFiltersBtn');
+
+      const q = searchQuery.trim().toLowerCase();
+
+      // 1. Filter
+      let filtered = deals.filter(item => {
+        const coupon = item.couponCode || item.coupon || '';
+        const matchCat = activeCategory === 'All Deals' || item.category === activeCategory;
+        const matchStore = activeStore === 'All Stores' || item.store === activeStore;
+        const matchQ = !q ||
+          (item.title || '').toLowerCase().includes(q) ||
+          (item.store || '').toLowerCase().includes(q) ||
+          (item.category || '').toLowerCase().includes(q) ||
+          coupon.toLowerCase().includes(q);
+        return matchCat && matchStore && matchQ;
+      });
+
+      // 2. Sort
+      if (sortBy === 'discount') {
+        filtered.sort((a, b) =>
+          getDiscountPercent(b.originalPrice, b.dealPrice) - getDiscountPercent(a.originalPrice, a.dealPrice)
+        );
+      } else if (sortBy === 'price_asc') {
+        filtered.sort((a, b) => Number(a.dealPrice || 0) - Number(b.dealPrice || 0));
+      } else if (sortBy === 'price_desc') {
+        filtered.sort((a, b) => Number(b.dealPrice || 0) - Number(a.dealPrice || 0));
+      } else {
+        // Featured: newest first
+        filtered.sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+      }
+
+      // 3. Update counts & Clear Filters button
+      const hasFilters = activeCategory !== 'All Deals' || activeStore !== 'All Stores' || q.length > 0 || sortBy !== 'featured';
+      clearFiltersBtn.classList.toggle('hidden', !hasFilters);
+
+      countText.textContent = `Showing ${filtered.length} ${filtered.length === 1 ? 'deal' : 'deals'}`;
+      mobileBadge.textContent = `${deals.length} ${deals.length === 1 ? 'Deal' : 'Deals'}`;
+
+      // 4. Empty state
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        emptyState.classList.add('flex');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      emptyState.classList.remove('flex');
+
+      // 5. Render cards
+      grid.innerHTML = filtered.map(deal => {
+        const discount = getDiscountPercent(deal.originalPrice, deal.dealPrice);
+        const badgeStyle = STORE_STYLES[deal.store] || STORE_STYLES.Other;
+        const imgSrc = deal.imageUrl || deal.image || 'https://placehold.co/600x450/f1f5f9/64748b?text=DealHob';
+        const coupon = deal.couponCode || deal.coupon || '';
+
+        return `
+          <article class="bg-white rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 flex flex-col overflow-hidden group animate-fade-in">
+            <!-- Image Container -->
+            <div class="relative aspect-[4/3] bg-slate-100 overflow-hidden">
+              <img
+                src="${imgSrc}"
+                alt="${escapeHtml(deal.title)}"
+                loading="lazy"
+                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                onerror="this.src='https://placehold.co/600x450/f1f5f9/64748b?text=Image+Unavailable'"
+              />
+              <!-- Store Badge -->
+              <span class="absolute top-3 left-3 text-[11px] font-bold px-2.5 py-1 rounded-lg border shadow-sm ${badgeStyle}">
+                ${escapeHtml(deal.store)}
+              </span>
+              <!-- Discount Pill -->
+              ${discount > 0 ? `
+                <span class="absolute top-3 right-3 bg-brand text-white text-[11px] font-extrabold px-2.5 py-1 rounded-lg shadow-md">
+                  ${discount}% OFF
+                </span>
+              ` : ''}
+            </div>
+
+            <!-- Card Body -->
+            <div class="p-4 flex-1 flex flex-col">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                ${escapeHtml(deal.category)}
+              </span>
+
+              <h3 class="text-sm font-bold text-slate-900 line-clamp-2 leading-snug mb-3" title="${escapeHtml(deal.title)}">
+                ${escapeHtml(deal.title)}
+              </h3>
+
+              <!-- Pricing -->
+              <div class="flex items-baseline gap-2 mb-3 mt-auto">
+                <span class="text-xl font-extrabold text-slate-900">${formatINR(deal.dealPrice)}</span>
+                ${Number(deal.originalPrice) > Number(deal.dealPrice) ? `
+                  <span class="text-sm font-medium text-slate-400 line-through">${formatINR(deal.originalPrice)}</span>
+                ` : ''}
+              </div>
+
+              <!-- Optional Coupon Box -->
+              ${coupon ? `
+                <div class="flex items-center justify-between gap-2 bg-brand-light border border-dashed border-orange-300 rounded-xl px-3 py-2 mb-3">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <i class="fa-solid fa-ticket text-brand text-xs shrink-0"></i>
+                    <span class="text-xs font-bold text-slate-800 truncate" title="${escapeHtml(coupon)}">${escapeHtml(coupon)}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onclick="copyCouponCode('${escapeJs(coupon)}')"
+                    class="text-[11px] font-bold text-brand hover:text-brand-dark bg-white border border-orange-200 px-2.5 py-1 rounded-lg shrink-0 active:scale-95 transition"
+                  >
+                    Copy Code
+                  </button>
+                </div>
+              ` : '<div class="mb-3"></div>'}
+
+              <!-- Grab Deal CTA -->
+              <a
+                href="${deal.link}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="w-full inline-flex items-center justify-center gap-2 bg-brand hover:bg-brand-dark text-white font-bold text-sm py-2.5 px-4 rounded-xl shadow-sm shadow-orange-500/20 active:scale-[0.98] transition"
+              >
+                Grab Deal <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
+              </a>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // Event Handlers
+    function selectCategory(cat) {
+      activeCategory = cat;
+      renderCategoryFilters();
+      renderDeals();
+    }
+
+    function selectStore(store) {
+      activeStore = store;
+      renderStoreFilters();
+      renderDeals();
+    }
+
+    function handleSearch(val) {
+      searchQuery = val;
+      document.getElementById('clearSearchBtn').classList.toggle('hidden', !val);
+      renderDeals();
+    }
+
+    function clearSearch() {
+      document.getElementById('searchInput').value = '';
+      handleSearch('');
+    }
+
+    function handleSortChange(val) {
+      sortBy = val;
+      renderDeals();
+    }
+
+    function resetAllFilters() {
+      activeCategory = 'All Deals';
+      activeStore = 'All Stores';
+      sortBy = 'featured';
+      document.getElementById('sortSelect').value = 'featured';
+      clearSearch();
+      renderCategoryFilters();
+      renderStoreFilters();
+      renderDeals();
+    }
+
+    // Clipboard copy using document.execCommand for iframe compatibility
+    function copyCouponCode(code) {
+      const textarea = document.createElement('textarea');
+      textarea.value = code;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Code copied!');
+      } catch (e) {
+        showToast(`Code: ${code}`, 'info');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // Toast notification
+    let toastTimer;
+    function showToast(message, type = 'success') {
+      const toast = document.getElementById('toast');
+      const icon = document.getElementById('toastIcon');
+      document.getElementById('toastMessage').textContent = message;
+
+      icon.className = type === 'info'
+        ? 'fa-solid fa-circle-info text-blue-400'
+        : 'fa-solid fa-circle-check text-emerald-400';
+
+      toast.classList.remove('opacity-0', 'translate-y-4');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-4');
+      }, 2400);
+    }
+
+    // Real-time sync when admin.html updates localStorage in another tab
+    window.addEventListener('storage', function(e) {
+      if (e.key === STORAGE_KEY) {
+        loadDeals();
+        renderDeals();
+        showToast('Deals updated live!', 'info');
+      }
+    });
+
+    // Initialize App
+    window.onload = function() {
+      loadDeals();
+      renderCategoryFilters();
+      renderStoreFilters();
+      renderDeals();
+    };
+  </script>
+</body>
+</html>

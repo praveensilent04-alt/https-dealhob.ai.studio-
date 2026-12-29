@@ -1,0 +1,6 @@
+{
+  "name": "DealHob",
+  "description": "Manage Indian daily deals, coupons, and affiliate links in an authenticated Admin console and publish them live to the DealHob customer storefront.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

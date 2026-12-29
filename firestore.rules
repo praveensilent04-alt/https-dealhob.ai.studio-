@@ -1,0 +1,221 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Global Hardened Helpers
+    // -------------------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'praveensilent04@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() ||
+        (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isValidHttpUrl(url, allowEmpty) {
+      return url is string && url.size() <= 1000 && (
+        (allowEmpty && url.size() == 0) ||
+        url.matches('^https?://.+$')
+      );
+    }
+
+    function isValidDeal(data) {
+      return data.keys().hasAll([
+          'title',
+          'imageUrl',
+          'link',
+          'store',
+          'category',
+          'originalPrice',
+          'dealPrice',
+          'couponCode',
+          'status',
+          'featured',
+          'authorId',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title',
+          'imageUrl',
+          'link',
+          'store',
+          'category',
+          'originalPrice',
+          'dealPrice',
+          'couponCode',
+          'status',
+          'featured',
+          'expiresAt',
+          'authorId',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 180 &&
+        isValidHttpUrl(data.imageUrl, true) &&
+        isValidHttpUrl(data.link, false) && data.link.size() >= 8 &&
+        data.store is string && data.store in ['Amazon', 'Flipkart', 'Myntra', 'Ajio', 'Swiggy', 'Zomato', 'Other'] &&
+        data.category is string && data.category in ['Electronics', 'Fashion', 'Beauty', 'Home', 'Food & Dining'] &&
+        data.originalPrice is number && data.originalPrice > 0 && data.originalPrice <= 10000000 &&
+        data.dealPrice is number && data.dealPrice >= 0 && data.dealPrice <= data.originalPrice &&
+        data.couponCode is string && data.couponCode.size() <= 80 &&
+        data.status is string && data.status in ['published', 'draft'] &&
+        data.featured is bool &&
+        (!('expiresAt' in data) || data.expiresAt == null || data.expiresAt is timestamp) &&
+        isValidId(data.authorId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStorefrontSettings(data) {
+      return data.keys().hasAll([
+          'headline',
+          'subtitle',
+          'bannerText',
+          'bannerEnabled',
+          'storefrontLive',
+          'updatedBy',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'headline',
+          'subtitle',
+          'bannerText',
+          'bannerEnabled',
+          'storefrontLive',
+          'updatedBy',
+          'updatedAt'
+        ]) &&
+        data.headline is string && data.headline.size() >= 3 && data.headline.size() <= 120 &&
+        data.subtitle is string && data.subtitle.size() <= 240 &&
+        data.bannerText is string && data.bannerText.size() <= 180 &&
+        data.bannerEnabled is bool &&
+        data.storefrontLive is bool &&
+        isValidId(data.updatedBy) &&
+        data.updatedAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Deals Collection (/deals/{dealId})
+    // Public visitors can ONLY read/list published deals.
+    // Verified admins have full CRUD over published and draft deals.
+    // -------------------------------------------------------------------------
+    match /deals/{dealId} {
+      allow get: if isValidId(dealId) && (
+        existing().status == 'published' || isAdmin()
+      );
+
+      allow list: if resource.data.status == 'published' || isAdmin();
+
+      allow create: if isVerifiedUser() &&
+        isValidId(dealId) &&
+        isValidDeal(incoming()) &&
+        incoming().authorId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+
+      allow update: if isVerifiedUser() &&
+        isValidId(dealId) &&
+        isValidDeal(incoming()) &&
+        incoming().authorId == existing().authorId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isAdmin() && (
+          // Action: Publish / Unpublish status toggle
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) ||
+          // Action: Feature / Unfeature toggle
+          incoming().diff(existing()).affectedKeys().hasOnly(['featured', 'updatedAt']) ||
+          // Action: Full edit of mutable deal fields
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title',
+            'imageUrl',
+            'link',
+            'store',
+            'category',
+            'originalPrice',
+            'dealPrice',
+            'couponCode',
+            'status',
+            'featured',
+            'expiresAt',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isValidId(dealId) && isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // Storefront Settings Singleton (/settings/storefront)
+    // Publicly readable for storefront copy & maintenance toggle; admin-only writes.
+    // -------------------------------------------------------------------------
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'storefront';
+      allow list: if false;
+
+      allow create: if isVerifiedUser() &&
+        settingId == 'storefront' &&
+        isValidStorefrontSettings(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+
+      allow update: if isVerifiedUser() &&
+        settingId == 'storefront' &&
+        isValidStorefrontSettings(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'headline',
+          'subtitle',
+          'bannerText',
+          'bannerEnabled',
+          'storefrontLive',
+          'updatedBy',
+          'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Admins Allowlist (/admins/{adminUid})
+    // No client writes allowed to prevent self-assigned privileges.
+    // -------------------------------------------------------------------------
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (
+        (isSignedIn() && request.auth.uid == adminUid) || isAdmin()
+      );
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+  }
+}

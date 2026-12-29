@@ -1,0 +1,183 @@
+{
+  "entities": {
+    "Deal": {
+      "title": "Deal",
+      "description": "An Indian shopping deal or coupon managed in Admin and selectively published to the public DealHob storefront.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Display title of the product or offer.",
+          "minLength": 3,
+          "maxLength": 180
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "Optional direct HTTP(S) image URL for the product thumbnail.",
+          "maxLength": 1000,
+          "pattern": "^(|https?://.+)$"
+        },
+        "link": {
+          "type": "string",
+          "description": "Merchant or affiliate destination URL.",
+          "minLength": 8,
+          "maxLength": 1000,
+          "pattern": "^https?://.+$"
+        },
+        "store": {
+          "type": "string",
+          "description": "Merchant store name.",
+          "enum": ["Amazon", "Flipkart", "Myntra", "Ajio", "Swiggy", "Zomato", "Other"]
+        },
+        "category": {
+          "type": "string",
+          "description": "Storefront category.",
+          "enum": ["Electronics", "Fashion", "Beauty", "Home", "Food & Dining"]
+        },
+        "originalPrice": {
+          "type": "number",
+          "description": "Original MRP in INR."
+        },
+        "dealPrice": {
+          "type": "number",
+          "description": "Discounted deal price in INR."
+        },
+        "couponCode": {
+          "type": "string",
+          "description": "Optional coupon code or bank offer note.",
+          "maxLength": 80
+        },
+        "status": {
+          "type": "string",
+          "description": "Publication visibility state.",
+          "enum": ["published", "draft"]
+        },
+        "featured": {
+          "type": "boolean",
+          "description": "Whether the deal is highlighted in the customer storefront featured spotlight."
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Optional expiry timestamp for limited-time flash sales and coupon codes."
+        },
+        "authorId": {
+          "type": "string",
+          "description": "UID of the admin who created the deal.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the deal was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the deal was last modified."
+        }
+      },
+      "required": [
+        "title",
+        "imageUrl",
+        "link",
+        "store",
+        "category",
+        "originalPrice",
+        "dealPrice",
+        "couponCode",
+        "status",
+        "featured",
+        "authorId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StorefrontSettings": {
+      "title": "StorefrontSettings",
+      "description": "Global storefront headline, promotional announcement banner, and live publishing switch controlled by Admin.",
+      "type": "object",
+      "properties": {
+        "headline": {
+          "type": "string",
+          "description": "Main hero heading shown on the customer storefront.",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "subtitle": {
+          "type": "string",
+          "description": "Short supporting copy under the hero heading.",
+          "maxLength": 240
+        },
+        "bannerText": {
+          "type": "string",
+          "description": "Optional slim announcement banner text.",
+          "maxLength": 180
+        },
+        "bannerEnabled": {
+          "type": "boolean",
+          "description": "Controls visibility of the top storefront announcement banner."
+        },
+        "storefrontLive": {
+          "type": "boolean",
+          "description": "When false, displays a brief maintenance notice to public visitors while admins keep full access."
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "UID of the admin who last updated storefront settings.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when settings were last updated."
+        }
+      },
+      "required": [
+        "headline",
+        "subtitle",
+        "bannerText",
+        "bannerEnabled",
+        "storefrontLive",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "AdminMember": {
+      "title": "AdminMember",
+      "description": "Additional authorized DealHob administrator record keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "description": "Assigned role label.",
+          "enum": ["admin"]
+        },
+        "addedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the admin record was created."
+        }
+      },
+      "required": ["role", "addedAt"]
+    }
+  },
+  "firestore": {
+    "/deals/{dealId}": {
+      "schema": { "$ref": "#/entities/Deal" },
+      "description": "Publicly readable only when status == 'published'. Full read, create, update, and delete restricted to verified admins."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/StorefrontSettings" },
+      "description": "Singleton storefront configuration document at /settings/storefront. Publicly readable by document ID 'storefront'; writable only by verified admins."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminMember" },
+      "description": "Optional allowlist of extra admin UIDs. No client writes allowed; readable only by the user themselves or existing admins."
+    }
+  }
+}
